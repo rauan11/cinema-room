@@ -1,0 +1,1578 @@
+<!doctype html>
+<html lang="kk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>cinema room — Кино, Аниме & Сериалдар Аренасы</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Inter', system-ui, sans-serif;
+      color: #eef1f5;
+      background:
+        radial-gradient(circle at 18% 0%, rgba(198, 169, 114, 0.07), transparent 42%),
+        linear-gradient(180deg, #0b0d10 0%, #090b0e 100%);
+    }
+    .font-editorial { font-family: 'Fraunces', Georgia, serif; }
+    .glass-panel {
+      background: rgba(17, 20, 26, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    .spoiler-blur { filter: blur(8px); user-select: none; }
+    .poster-frame {
+      position: relative;
+      overflow: hidden;
+      border-radius: 10px;
+      background: #12151c;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .poster-frame::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, transparent 62%, rgba(9, 11, 14, 0.85) 100%);
+      pointer-events: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+  <!-- Toast notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-[#141820]/95 border border-[#c6a972]/35 text-[#e8dcc4] text-xs font-semibold shadow-xl"></div>
+
+  <!-- AUTH / ONBOARDING VIEW -->
+  <section id="auth-view" class="min-h-screen flex items-center justify-center p-4 sm:p-6">
+    <div class="glass-panel flex flex-col w-full max-w-lg rounded-2xl p-6 sm:p-8 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+        <div class="flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-[#1a1e26] border border-[#c6a972]/40 flex items-center justify-center text-[#e2cfa8] font-editorial font-bold text-lg shrink-0">
+            CR
+          </div>
+          <div>
+            <h1 class="font-editorial text-2xl sm:text-3xl font-bold tracking-tight text-white leading-none">
+              cinema room <span class="text-[#c6a972] text-[10px] font-sans font-semibold uppercase tracking-[0.2em] align-top ml-1.5">Club</span>
+            </h1>
+            <p id="auth-tagline" class="text-xs text-slate-400 mt-1">Кино, аниме, дунхуа & сериалдар • Айлық Топ-10</p>
+          </div>
+        </div>
+        <div class="flex bg-[#0c0e13] border border-white/10 rounded-lg p-0.5 text-xs font-semibold shrink-0">
+          <button type="button" data-lang="kk" class="lang-btn px-2.5 py-1 rounded-md bg-[#e2cfa8] text-[#0c0e13]">ҚАЗ</button>
+          <button type="button" data-lang="ru" class="lang-btn px-2.5 py-1 rounded-md text-slate-400">РУС</button>
+          <button type="button" data-lang="en" class="lang-btn px-2.5 py-1 rounded-md text-slate-400">ENG</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1 bg-[#0c0e13] border border-white/10 rounded-xl p-1">
+        <button type="button" id="tab-signup" class="py-2 rounded-lg text-xs font-semibold bg-[#e2cfa8] text-[#0c0e13] transition">Тіркелу</button>
+        <button type="button" id="tab-signin" class="py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">Кіру</button>
+      </div>
+
+      <form id="auth-form" class="flex flex-col w-full space-y-3.5">
+        <div id="signup-fields" class="flex flex-col w-full space-y-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5" id="lbl-nick">Никнейм / Атыңыз</label>
+            <input id="auth-nick" type="text" placeholder="Мысалы: Рауан" class="w-full px-4 py-3 rounded-xl bg-[#0c0e13] border border-white/10 text-sm text-white focus:outline-none focus:border-[#c6a972]">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5" id="lbl-avatar">Аватар таңдаңыз</label>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <div id="auth-avatar-preview" class="w-12 h-12 rounded-full bg-[#161a22] border border-[#c6a972]/45 overflow-hidden flex items-center justify-center text-xl shrink-0">🍿</div>
+              <div id="avatar-picker" class="flex flex-wrap gap-1.5 flex-1 min-w-[160px]"></div>
+              <label class="px-3.5 py-2 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-slate-200 cursor-pointer transition shrink-0">
+                Сурет жүктеу
+                <input id="auth-avatar-file" type="file" accept="image/*" class="hidden">
+              </label>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5" id="lbl-bio">Қысқаша сипаттама</label>
+            <input id="auth-bio" type="text" placeholder="Sci-Fi, 3D дунхуа, психологиялық триллер..." class="w-full px-4 py-3 rounded-xl bg-[#0c0e13] border border-white/10 text-sm text-white focus:outline-none focus:border-[#c6a972]">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5" id="lbl-handle">Email</label>
+          <input id="auth-handle" type="email" autocomplete="email" placeholder="Email" class="w-full px-4 py-3 rounded-xl bg-[#0c0e13] border border-white/10 text-sm text-white focus:outline-none focus:border-[#c6a972]">
+        </div>
+
+        <div class="relative w-full">
+          <input id="auth-password" type="password" autocomplete="new-password" placeholder="Пароль (мин. 6 таңба)" class="w-full pl-4 pr-12 py-3 rounded-xl bg-[#0c0e13] border border-white/10 text-sm text-white focus:outline-none focus:border-[#c6a972]">
+          <button type="button" data-toggle-pass="auth-password" class="pass-toggle absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-medium px-1.5 py-1">👁</button>
+        </div>
+
+        <div id="confirm-pass-wrap" class="relative w-full">
+          <input id="auth-password-confirm" type="password" autocomplete="new-password" placeholder="Парольді растаңыз" class="w-full pl-4 pr-12 py-3 rounded-xl bg-[#0c0e13] border border-white/10 text-sm text-white focus:outline-none focus:border-[#c6a972]">
+          <button type="button" data-toggle-pass="auth-password-confirm" class="pass-toggle absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs font-medium px-1.5 py-1">👁</button>
+        </div>
+
+        <div class="flex items-center w-full rounded-xl bg-[#0c0e13] border border-white/10 overflow-hidden focus-within:border-[#c6a972]">
+          <input id="auth-otp" type="text" inputmode="numeric" maxlength="6" placeholder="Код" class="flex-1 min-w-0 px-4 py-3 bg-transparent text-sm text-white tracking-[0.25em] focus:outline-none">
+          <span class="h-6 w-px bg-white/10 shrink-0"></span>
+          <button type="button" id="btn-resend-otp" class="px-4 py-3 text-xs font-semibold text-[#e2cfa8] hover:text-white whitespace-nowrap transition shrink-0">
+            Код жіберу
+          </button>
+        </div>
+
+        <div id="otp-box" class="hidden flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#0c0e13] border border-[#c6a972]/30 text-[11px]">
+          <span id="otp-demo-hint" class="text-slate-300 truncate"></span>
+          <span id="otp-timer" class="font-mono text-[#e2cfa8] shrink-0">02:00</span>
+        </div>
+
+        <button id="auth-submit" type="submit" class="w-full py-3 rounded-xl bg-[#e2cfa8] hover:bg-[#ecdcb9] font-semibold text-sm text-[#0c0e13] transition">
+          Тіркелу
+        </button>
+      </form>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3 border-t border-white/10">
+        <button type="button" id="btn-demo-guest" class="w-full px-4 py-2.5 rounded-lg bg-white/[0.06] hover:bg-white/[0.1] border border-white/10 text-xs font-medium text-slate-200 transition text-center">
+          Қонақ ретінде кіру
+        </button>
+        <button type="button" id="btn-clear-session" class="w-full px-4 py-2.5 rounded-lg bg-transparent hover:bg-white/[0.04] border border-white/10 text-xs font-medium text-slate-400 hover:text-slate-200 transition text-center">
+          Сессияны тазалау
+        </button>
+      </div>
+
+      <!-- Optional Supabase Cloud Config (for real inbox OTP emails) -->
+      <details class="w-full rounded-xl bg-[#0c0e13] border border-white/10 p-3.5 text-xs">
+        <summary class="cursor-pointer font-semibold text-slate-300 select-none">
+          Нақты почтаға код жіберу (Supabase баптауы)
+        </summary>
+        <div class="mt-3 flex flex-col space-y-2.5">
+          <input id="sb-url" type="url" placeholder="https://YOUR-PROJECT.supabase.co" class="w-full px-3 py-2 rounded-lg bg-[#12151c] border border-white/10 text-xs text-white focus:outline-none focus:border-[#c6a972]">
+          <input id="sb-anon-key" type="text" placeholder="Supabase anon public key (sb_publishable_... / eyJ...)" class="w-full px-3 py-2 rounded-lg bg-[#12151c] border border-white/10 text-xs text-white focus:outline-none focus:border-[#c6a972]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="sb-status" class="text-[11px] text-slate-400">Режим: Sandbox Demo</span>
+            <button type="button" id="btn-save-sb" class="px-3.5 py-1.5 rounded-lg bg-[#e2cfa8] text-[#0c0e13] font-semibold text-[11px]">Сақтау</button>
+          </div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- MAIN APP VIEW -->
+  <div id="app-view" class="hidden min-h-screen">
+    <!-- Top Bar -->
+    <header class="sticky top-0 z-30 glass-panel border-x-0 border-t-0">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button type="button" id="btn-open-drawer" aria-label="Меню" class="w-10 h-10 rounded-lg bg-[#0c0e13] hover:bg-white/[0.08] border border-white/10 flex flex-col items-center justify-center gap-1.5 text-slate-200 transition shrink-0">
+            <span class="w-4 h-0.5 bg-current rounded-full"></span>
+            <span class="w-4 h-0.5 bg-current rounded-full"></span>
+            <span class="w-4 h-0.5 bg-current rounded-full"></span>
+          </button>
+          <div class="w-9 h-9 rounded-lg bg-[#1a1e26] border border-[#c6a972]/35 flex items-center justify-center text-[#e2cfa8] font-editorial font-bold text-sm">CR</div>
+          <div>
+            <div class="font-editorial font-bold text-lg leading-none text-white">cinema room</div>
+            <div id="nav-user-pill" class="text-[11px] text-slate-400 font-medium mt-0.5"></div>
+          </div>
+        </div>
+
+        <div class="flex-1 max-w-md min-w-[200px]">
+          <input id="global-search" type="search" placeholder="Іздеу: Доспехи бога 2, Attack on Titan, Dune..." class="w-full px-4 py-2 rounded-lg bg-[#0c0e13] border border-white/10 text-xs sm:text-sm text-white focus:outline-none focus:border-[#c6a972]">
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" id="btn-open-recap" class="px-3 py-2 rounded-lg bg-white/[0.06] border border-[#c6a972]/30 text-[#e2cfa8] text-xs font-semibold hover:bg-white/[0.1] transition">
+            Wrap-up
+          </button>
+          <button type="button" id="btn-logout" class="px-3 py-2 rounded-lg bg-[#0c0e13] border border-white/10 text-slate-400 text-xs font-medium hover:text-white transition">
+            Шығу
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Slide-out Drawer Menu -->
+    <div id="nav-drawer-backdrop" class="hidden fixed inset-0 z-40 bg-black/65 backdrop-blur-xs"></div>
+    <aside id="nav-drawer" class="fixed top-0 left-0 z-50 h-full w-72 max-w-[85vw] bg-[#101319] border-r border-white/10 shadow-2xl p-5 flex flex-col justify-between -translate-x-full transition-transform duration-200">
+      <div class="space-y-5 overflow-y-auto no-scrollbar">
+        <div class="flex items-center justify-between pb-3 border-b border-white/10">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-[#1a1e26] border border-[#c6a972]/40 flex items-center justify-center text-[#e2cfa8] font-editorial font-bold text-xs">CR</div>
+            <span class="font-editorial font-bold text-base text-white">cinema room</span>
+          </div>
+          <button type="button" id="btn-close-drawer" class="w-8 h-8 rounded-lg bg-white/[0.06] text-slate-300 hover:text-white text-sm">✕</button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 px-2 mb-1.5">Бөлімдер</div>
+          <button type="button" data-tab="feed" class="drawer-tab w-full px-3.5 py-2.5 rounded-lg text-left text-sm font-semibold bg-[#e2cfa8] text-[#0c0e13]">Лента</button>
+          <button type="button" data-tab="vault" class="drawer-tab w-full px-3.5 py-2.5 rounded-lg text-left text-sm font-medium text-slate-300 hover:bg-white/[0.05]">Менің тізімім</button>
+          <button type="button" data-tab="top10" class="drawer-tab w-full px-3.5 py-2.5 rounded-lg text-left text-sm font-medium text-slate-300 hover:bg-white/[0.05]">Айлық Топ-10</button>
+          <button type="button" data-tab="profile" class="drawer-tab w-full px-3.5 py-2.5 rounded-lg text-left text-sm font-medium text-slate-300 hover:bg-white/[0.05]">Профиль & Match</button>
+        </div>
+
+        <div class="space-y-2 pt-3 border-t border-white/10">
+          <div class="text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-500 px-2">Категориялар</div>
+          <div id="drawer-category-pills" class="flex flex-wrap gap-1.5 px-1"></div>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-white/10 space-y-2">
+        <button type="button" id="drawer-open-recap" class="w-full py-2.5 rounded-lg bg-white/[0.06] border border-[#c6a972]/30 text-[#e2cfa8] text-xs font-semibold">Monthly Wrap-up</button>
+        <button type="button" id="drawer-logout" class="w-full py-2.5 rounded-lg bg-[#0c0e13] border border-white/10 text-slate-400 hover:text-white text-xs font-medium">Шығу</button>
+      </div>
+    </aside>
+
+    <!-- Layout -->
+    <main class="max-w-7xl mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left Sidebar -->
+      <aside class="lg:col-span-3 space-y-4">
+        <nav class="glass-panel rounded-xl p-2 flex lg:flex-col gap-1 overflow-x-auto no-scrollbar">
+          <button type="button" data-tab="feed" class="nav-tab px-4 py-2.5 rounded-lg text-left text-sm font-semibold bg-[#e2cfa8] text-[#0c0e13] whitespace-nowrap">Лента</button>
+          <button type="button" data-tab="vault" class="nav-tab px-4 py-2.5 rounded-lg text-left text-sm font-medium text-slate-400 hover:bg-white/[0.04] hover:text-white whitespace-nowrap">Менің тізімім</button>
+          <button type="button" data-tab="top10" class="nav-tab px-4 py-2.5 rounded-lg text-left text-sm font-medium text-slate-400 hover:bg-white/[0.04] hover:text-white whitespace-nowrap">Айлық Топ-10</button>
+          <button type="button" data-tab="profile" class="nav-tab px-4 py-2.5 rounded-lg text-left text-sm font-medium text-slate-400 hover:bg-white/[0.04] hover:text-white whitespace-nowrap">Профиль & Match</button>
+        </nav>
+
+        <div class="glass-panel rounded-xl p-4 space-y-3">
+          <div class="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Категориялар</div>
+          <div id="category-pills" class="flex flex-wrap gap-1.5"></div>
+          <div class="pt-2.5 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
+            <span id="countdown-label">Ай соңына дейін:</span>
+            <span id="month-countdown" class="font-semibold text-[#e2cfa8]">—</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Content -->
+      <section class="lg:col-span-6 space-y-5">
+        <!-- FEED TAB -->
+        <div id="tab-content-feed" class="space-y-5">
+          <!-- Auto-Poster Catalog Quick Add -->
+          <div class="glass-panel rounded-xl p-4 sm:p-5 space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-xs font-semibold uppercase tracking-[0.16em] text-[#e2cfa8]">Каталогтан постерімен қосу</h2>
+                <p class="text-xs text-slate-400 mt-0.5">Сурет жүктемей-ақ атауын жазып, лентаға немесе тізімге сақтаңыз</p>
+              </div>
+              <select id="composer-vis" class="px-3 py-1.5 rounded-lg bg-[#0c0e13] border border-white/10 text-xs font-medium text-slate-200">
+                <option value="public">Ашық (Public)</option>
+                <option value="hidden">Жасырын (Hidden)</option>
+              </select>
+            </div>
+
+            <div class="flex gap-2">
+              <input id="catalog-query" type="text" placeholder="Мысалы: Доспехи бога 2, Dune, Naruto..." class="flex-1 px-3.5 py-2.5 rounded-lg bg-[#0c0e13] border border-white/10 text-sm text-white focus:outline-none focus:border-[#c6a972]">
+              <button type="button" id="btn-catalog-search" class="px-4 py-2.5 rounded-lg bg-[#e2cfa8] text-[#0c0e13] text-xs font-semibold hover:bg-[#ecdcb9] transition">Табу</button>
+            </div>
+
+            <div id="catalog-results" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+              <input id="composer-title" type="text" placeholder="Атауы" class="sm:col-span-2 px-3.5 py-2 rounded-xl bg-slate-950/80 border border-white/10 text-sm text-white">
+              <select id="composer-cat" class="px-3 py-2 rounded-xl bg-slate-950/80 border border-white/10 text-xs font-bold text-slate-200">
+                <option value="movie">Фильм</option>
+                <option value="anime">Аниме</option>
+                <option value="series">Сериал</option>
+                <option value="donghua">3D Дунхуа</option>
+              </select>
+            </div>
+
+            <textarea id="composer-note" rows="2" placeholder="Қысқаша пікір немесе әсеріңіз..." class="w-full px-3.5 py-2 rounded-xl bg-slate-950/80 border border-white/10 text-sm text-white focus:outline-none focus:border-amber-400"></textarea>
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                <input id="composer-spoiler" type="checkbox" class="rounded accent-[#c6a972]">
+                <span>Спойлер (мәтінді жабу)</span>
+              </label>
+              <button type="button" id="btn-publish-post" class="px-5 py-2.5 rounded-lg bg-[#e2cfa8] text-[#0c0e13] text-xs font-semibold hover:bg-[#ecdcb9] transition">
+                Жариялау
+              </button>
+            </div>
+          </div>
+
+          <div id="feed-list" class="space-y-4"></div>
+        </div>
+
+        <!-- VAULT TAB -->
+        <div id="tab-content-vault" class="hidden space-y-5">
+          <div class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-base font-black text-white">Менің сүйікті тізімім</h2>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btn-toggle-hidden-vault" class="px-3 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-[11px] font-bold text-rose-200">🔒 Жасырынды ашу</button>
+                <button type="button" id="btn-reset-vault-form" class="text-xs font-bold text-amber-300 hover:underline">Тазарту</button>
+              </div>
+            </div>
+            <input id="v-edit-id" type="hidden">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input id="v-title" type="text" placeholder="Фильм / Аниме / Сериал атауы" class="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-slate-950/90 border border-white/10 text-sm text-white">
+              <select id="v-cat" class="px-3 py-2.5 rounded-xl bg-slate-950/90 border border-white/10 text-xs font-bold text-slate-200">
+                <option value="movie">Фильм</option>
+                <option value="anime">Аниме</option>
+                <option value="series">Сериал</option>
+                <option value="donghua">3D Дунхуа</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <select id="v-status" class="px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs font-bold text-slate-200">
+                <option value="watched">Көрдім</option>
+                <option value="watching">Көріп жатырмын</option>
+                <option value="planned">Жоспарда</option>
+              </select>
+              <input id="v-rating" type="number" min="1" max="10" step="0.5" value="9.0" class="px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs font-bold text-amber-300">
+              <select id="v-vis" class="px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs font-bold text-slate-200">
+                <option value="public">🌍 Ашық</option>
+                <option value="hidden">🔒 Жасырын</option>
+              </select>
+              <select id="v-preset" class="px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-xs font-bold text-slate-200">
+                <option value="cinema">Алтын кино</option>
+                <option value="anime">Неон аниме</option>
+                <option value="donghua">Зү Transition</option>
+                <option value="cyber">Кибер</option>
+              </select>
+            </div>
+            <input id="v-tags" type="text" placeholder="Тегтер (мысалы: action, classic, 2026)" class="w-full px-3.5 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-sm text-white">
+            <textarea id="v-note" rows="2" placeholder="Жеке жазба..." class="w-full px-3.5 py-2 rounded-xl bg-slate-950/90 border border-white/10 text-sm text-white"></textarea>
+            <div class="flex items-center justify-between">
+              <label class="inline-flex items-center gap-2 text-xs text-slate-300">
+                <input id="v-spoiler" type="checkbox" class="accent-rose-500">
+                <span>Спойлер</span>
+              </label>
+              <button type="button" id="btn-save-vault" class="px-5 py-2.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black hover:brightness-110 transition">
+                Тізімге сақтау
+              </button>
+            </div>
+          </div>
+
+          <div id="vault-list" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+        </div>
+
+        <!-- TOP 10 TAB -->
+        <div id="tab-content-top10" class="hidden space-y-4">
+          <div class="glass-panel rounded-2xl p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-editorial text-2xl font-black text-white">Айлық Топ-10</h2>
+              <p class="text-xs text-slate-400">Тек ашық (Public) жазбалар мен дауыстар есептеледі</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="top10-cat-filter" class="px-3 py-2 rounded-xl bg-slate-950 border border-white/15 text-xs font-bold text-slate-200">
+                <option value="all">Барлығы</option>
+                <option value="movie">Фильм</option>
+                <option value="anime">Аниме</option>
+                <option value="series">Сериал</option>
+                <option value="donghua">3D Дунхуа</option>
+              </select>
+              <button type="button" id="btn-vote-boost" class="px-4 py-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-black">+ Дауыс беру</button>
+            </div>
+          </div>
+          <div id="top10-podium" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+          <div id="top10-list" class="space-y-3"></div>
+        </div>
+
+        <!-- PROFILE TAB -->
+      <div id="tab-content-profile" class="hidden space-y-4">
+        <div class="glass-panel rounded-2xl p-6 flex flex-wrap items-center gap-4">
+          <div id="prof-avatar" class="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center text-3xl border-2 border-amber-400/60 overflow-hidden shrink-0">🍿</div>
+          <div class="flex-1 min-w-[180px]">
+            <div id="prof-name" class="text-xl font-black text-white"></div>
+            <div id="prof-handle" class="text-xs text-amber-300 font-semibold"></div>
+            <p id="prof-bio" class="text-xs text-slate-400 mt-1"></p>
+            <label class="inline-flex items-center gap-1.5 mt-2.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-bold text-amber-200 cursor-pointer transition">
+              📷 Аватарды өзгерту
+              <input id="prof-avatar-file" type="file" accept="image/*" class="hidden">
+            </label>
+          </div>
+          <div class="flex gap-4 text-center">
+              <div><div id="prof-pub-count" class="text-xl font-black text-white">0</div><div class="text-[11px] text-slate-400">Ашық</div></div>
+              <div><div id="prof-hid-count" class="text-xl font-black text-rose-400">0</div><div class="text-[11px] text-slate-400">Жасырын</div></div>
+            </div>
+          </div>
+          <div id="taste-match-list" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar -->
+      <aside class="lg:col-span-3 space-y-4">
+        <div class="glass-panel rounded-xl p-4 space-y-3">
+          <div class="text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-400">Үздік 5 (Айлық)</div>
+          <div id="mini-top5" class="space-y-2.5"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- RECAP MODAL -->
+  <div id="recap-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel max-w-md w-full rounded-3xl p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-black uppercase tracking-widest text-amber-300">CINEMA ROOM MONTHLY RECAP</span>
+        <button type="button" id="close-recap" class="text-slate-300 hover:text-white text-xl">✕</button>
+      </div>
+      <div id="recap-card-body" class="space-y-3"></div>
+      <canvas id="recap-canvas" width="540" height="960" class="w-full rounded-2xl border border-white/10 bg-slate-950"></canvas>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" id="download-recap-btn" class="py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-extrabold">9:16 PNG жүктеу</button>
+        <button type="button" id="copy-recap-btn" class="py-2.5 rounded-xl bg-amber-400 text-slate-950 text-xs font-black">Мәтінді көшіру</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    const $ = id => document.getElementById(id);
+    const STORAGE_KEY = 'cinemaroom_v2_state_v1';
+    const SB_CONFIG_KEY = 'cinemaroom_supabase_cfg_v1';
+    const AVATARS = ['🍿', '🎬', '⛩️', '🐉', '🦊', '🌙', '🎧', '👑'];
+    const UI_TEXT = {
+      kk: {
+        tagline: 'Кино, аниме, дунхуа & сериалдар • Айлық Топ-10',
+        signup: 'Тіркелу', signin: 'Кіру', nick: 'Никнейм / Атыңыз', avatar: 'Аватар таңдаңыз',
+        bio: 'Қысқаша сипаттама', handle: '@handle немесе email', submit: 'Жалғастыру',
+        guest: '⚡ Қонақ ретінде бірден кіру', clear: 'Сессияны тазалау', uploadPhoto: '📷 Сурет жүктеу',
+        changeAvatar: '📷 Аватарды өзгерту', logout: 'Шығу', tabFeed: '🧵 Лента',
+        tabVault: '🎬 Менің тізімім', tabTop10: '🏆 Айлық Топ-10', tabProfile: '👤 Профиль & Match',
+        catsTitle: 'Категориялар', countdown: 'Ай соңына дейін:', days: 'күн',
+        publicLbl: 'Ашық', hiddenLbl: 'Жасырын', avatarUpdated: 'Профиль аватары жаңартылды'
+      },
+      ru: {
+        tagline: 'Кино, аниме, дунхуа и сериалы • Топ-10 месяца',
+        signup: 'Регистрация', signin: 'Вход', nick: 'Никнейм / Ваше имя', avatar: 'Выберите аватар',
+        bio: 'Короткое описание', handle: '@handle или email', submit: 'Продолжить',
+        guest: '⚡ Быстрый вход как гость', clear: 'Очистить сессию', uploadPhoto: '📷 Загрузить фото',
+        changeAvatar: '📷 Сменить аватар', logout: 'Выйти', tabFeed: '🧵 Лента',
+        tabVault: '🎬 Мой список', tabTop10: '🏆 Топ-10 месяца', tabProfile: '👤 Профиль и Match',
+        catsTitle: 'Категории', countdown: 'До конца месяца:', days: 'дн.',
+        publicLbl: 'Открыто', hiddenLbl: 'Скрыто', avatarUpdated: 'Аватар профиля обновлён'
+      },
+      en: {
+        tagline: 'Movies, anime, donghua & series • Monthly Top-10',
+        signup: 'Sign Up', signin: 'Sign In', nick: 'Nickname / Your name', avatar: 'Choose avatar',
+        bio: 'Short bio', handle: '@handle or email', submit: 'Continue',
+        guest: '⚡ Instant guest login', clear: 'Clear session', uploadPhoto: '📷 Upload photo',
+        changeAvatar: '📷 Change avatar', logout: 'Sign out', tabFeed: '🧵 Feed',
+        tabVault: '🎬 My Watchlist', tabTop10: '🏆 Monthly Top-10', tabProfile: '👤 Profile & Match',
+        catsTitle: 'Categories', countdown: 'Until month end:', days: 'days',
+        publicLbl: 'Public', hiddenLbl: 'Hidden', avatarUpdated: 'Profile avatar updated'
+      }
+    };
+    const CAT_META = {
+      movie:   { label: 'Фильм',    icon: '🎬', grad: ['#291d12', '#f59e0b'] },
+      anime:   { label: 'Аниме',    icon: '⛩️', grad: ['#261233', '#ec4899'] },
+      series:  { label: 'Сериал',   icon: '📺', grad: ['#102236', '#38bdf8'] },
+      donghua: { label: '3D Дунхуа', icon: '🐉', grad: ['#0b2922', '#10b981'] }
+    };
+
+    function buildArtPoster(title, category, preset = 'cinema') {
+      const palettes = {
+        cinema:  ['#261d12', '#e2cfa8', '#141820'],
+        anime:   ['#241326', '#f472b6', '#131622'],
+        donghua: ['#0e241f', '#34d399', '#101820'],
+        cyber:   ['#111c2b', '#38bdf8', '#0e141d']
+      };
+      const meta = CAT_META[category] || CAT_META.movie;
+      const p = palettes[preset] || [meta.grad[0], meta.grad[1], '#1f2937'];
+      const safeTitle = String(title || 'CINEMA ROOM').replace(/[<>&"]/g, '').slice(0, 32);
+      const lines = safeTitle.match(/.{1,14}(\s|$)/g)?.slice(0, 3) || [safeTitle];
+      const tspans = lines.map((line, i) =>
+        `<tspan x="160" dy="${i === 0 ? 0 : 34}">${line.trim()}</tspan>`
+      ).join('');
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="440" viewBox="0 0 320 440">
+        <defs>
+          <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${p[0]}"/>
+            <stop offset="55%" stop-color="${p[2]}"/>
+            <stop offset="100%" stop-color="#07090f"/>
+          </linearGradient>
+        </defs>
+        <rect width="320" height="440" fill="url(#bg)"/>
+        <circle cx="260" cy="70" r="90" fill="${p[1]}" opacity="0.16"/>
+        <rect x="18" y="18" width="284" height="404" rx="18" fill="none" stroke="${p[1]}" stroke-opacity="0.45"/>
+        <text x="34" y="56" fill="${p[1]}" font-family="Inter, sans-serif" font-size="13" font-weight="800" letter-spacing="2">${meta.icon} ${meta.label.toUpperCase()}</text>
+        <text x="160" y="210" fill="#ffffff" font-family="Fraunces, Georgia, serif" font-size="28" font-weight="900" text-anchor="middle">${tspans}</text>
+        <text x="160" y="396" fill="#cbd5e1" font-family="Inter, sans-serif" font-size="12" font-weight="700" letter-spacing="3" text-anchor="middle">CINEMA ROOM</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    const SEED_ENTRIES = [
+      {
+        id: 'seed_1',
+        title: 'Доспехи бога 2: Операция Кондор',
+        category: 'movie',
+        rating: 8.6,
+        status: 'watched',
+        visibility: 'public',
+        preset: 'cinema',
+        tags: ['action', 'classic'],
+        note: 'Классикалық шытырман оқиға, көңіл көтеретін экшн.',
+        ownerName: 'Айда',
+        ownerHandle: '@aida_films',
+        ownerAvatar: '🎬',
+        likes: 18,
+        monthVotes: 42,
+        likedByMe: false,
+        comments: [{ author: '@dias_3d', text: 'Балалық шақтағы ең мықты фильмдердің бірі.' }]
+      },
+      {
+        id: 'seed_2',
+        title: 'Dune: Part Two',
+        category: 'movie',
+        rating: 9.2,
+        status: 'watched',
+        visibility: 'public',
+        preset: 'cinema',
+        tags: ['sci-fi', 'epic'],
+        note: 'Дыбысы мен кадр композициясы кинотеатрға арналған.',
+        ownerName: 'Рауан',
+        ownerHandle: '@rauan_club',
+        ownerAvatar: '🍿',
+        likes: 24,
+        monthVotes: 56,
+        likedByMe: false,
+        comments: []
+      },
+      {
+        id: 'seed_3',
+        title: 'Frieren: Beyond Journey\'s End',
+        category: 'anime',
+        rating: 9.6,
+        status: 'watching',
+        visibility: 'public',
+        preset: 'anime',
+        tags: ['fantasy', 'drama'],
+        note: 'Сабырлы әрі терең баяндау.',
+        ownerName: 'Мира',
+        ownerHandle: '@mira_otaku',
+        ownerAvatar: '⛩️',
+        likes: 31,
+        monthVotes: 64,
+        likedByMe: false,
+        comments: []
+      }
+    ];
+
+    const CATALOG = [
+      { title: 'Доспехи бога 2: Операция Кондор', category: 'movie', rating: 8.6, tags: ['action', 'jackie-chan', 'classic'], poster: buildArtPoster('Доспехи бога 2', 'movie', 'cinema') },
+      { title: 'Dune: Part Two', category: 'movie', rating: 9.2, tags: ['sci-fi', 'epic'], poster: buildArtPoster('Dune: Part Two', 'movie', 'cinema') },
+      { title: 'Attack on Titan', category: 'anime', rating: 9.5, tags: ['dark-fantasy', 'shonen'], poster: buildArtPoster('Attack on Titan', 'anime', 'anime') },
+      { title: 'Soul Land (Douluo Dalu)', category: 'donghua', rating: 9.1, tags: ['3d-donghua', 'cultivation'], poster: buildArtPoster('Soul Land', 'donghua', 'donghua') },
+      { title: 'Severance', category: 'series', rating: 9.0, tags: ['thriller', 'sci-fi'], poster: buildArtPoster('Severance', 'series', 'cyber') },
+      { title: 'Frieren: Beyond Journey\'s End', category: 'anime', rating: 9.6, tags: ['slice-of-life', 'fantasy'], poster: buildArtPoster('Frieren', 'anime', 'anime') }
+    ];
+
+    const SYNONYMS = {
+      'доспехи бога 2': 'armour of god ii: operation condor',
+      'armour of god ii': 'armour of god ii: operation condor',
+      'operation condor': 'armour of god ii: operation condor',
+      'shingeki no kyojin': 'attack on titan',
+      'douluo dalu': 'soul land (douluo dalu)'
+    };
+
+    function canonicalTitle(raw) {
+      const low = String(raw || '').trim().toLowerCase();
+      return SYNONYMS[low] || low;
+    }
+
+    function showToast(msg) {
+      const el = $('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function normalizeHandle(emailOrHandle) {
+      const raw = String(emailOrHandle || '').trim().toLowerCase();
+      const base = raw.includes('@') ? raw.split('@')[0] : raw.replace(/^@/, '');
+      const clean = base.replace(/[^a-z0-9_]/g, '_') || 'user';
+      return '@' + clean.slice(0, 20);
+    }
+
+    function posterSrc(item) {
+      if (!item) return buildArtPoster('CINEMA ROOM', 'movie', 'cinema');
+      if (item.poster && (item.poster.startsWith('data:image/') || item.poster.startsWith('http'))) {
+        return item.poster;
+      }
+      return buildArtPoster(item.title, item.category, item.preset || 'cinema');
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          lang: state.lang,
+          selectedAvatar: state.selectedAvatar,
+          currentUser: state.currentUser,
+          entries: state.entries,
+          polls: state.polls,
+          activeTab: state.activeTab
+        }));
+      } catch (e) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.lang) state.lang = parsed.lang;
+        if (parsed.selectedAvatar) state.selectedAvatar = parsed.selectedAvatar;
+        if (parsed.currentUser) state.currentUser = parsed.currentUser;
+        if (Array.isArray(parsed.entries) && parsed.entries.length) state.entries = parsed.entries;
+        if (Array.isArray(parsed.polls) && parsed.polls.length) state.polls = parsed.polls;
+        if (parsed.activeTab) state.activeTab = parsed.activeTab;
+      } catch (e) {}
+    }
+
+    const state = {
+      lang: 'kk',
+      authMode: 'signup',
+      selectedAvatar: '🍿',
+      currentUser: null,
+      entries: structuredClone(SEED_ENTRIES),
+      polls: [
+        { id: 'poll1', question: 'Желтоқсан финалына қайсысы өтеді?', options: ['Frieren', 'Soul Land', 'Dune: Part Two'], votes: [14, 11, 9], myChoice: -1 }
+      ],
+      hiddenUnlocked: false,
+      hiddenPin: '1234',
+      activeTab: 'feed',
+      activeCategory: 'all',
+      top10Category: 'all',
+      searchQuery: '',
+      selectedCatalogItem: null
+    };
+
+    const otpSession = {
+      email: '',
+      code: '',
+      expiresAt: 0,
+      pendingUser: null,
+      intervalId: null,
+      provider: 'demo' // 'supabase' | 'demo'
+    };
+
+    let supabaseClient = null;
+    function getSupabaseConfig() {
+      try {
+        const raw = localStorage.getItem(SB_CONFIG_KEY);
+        if (!raw) return { url: '', anonKey: '' };
+        const parsed = JSON.parse(raw);
+        return {
+          url: String(parsed?.url || '').trim(),
+          anonKey: String(parsed?.anonKey || '').trim()
+        };
+      } catch (e) {
+        return { url: '', anonKey: '' };
+      }
+    }
+
+    function initSupabaseClient() {
+      const cfg = getSupabaseConfig();
+      if ($('sb-url')) $('sb-url').value = cfg.url;
+      if ($('sb-anon-key')) $('sb-anon-key').value = cfg.anonKey;
+
+      if (!cfg.url || !cfg.anonKey || !window.supabase?.createClient) {
+        supabaseClient = null;
+        if ($('sb-status')) $('sb-status').textContent = 'Режим: Sandbox Demo (кілт енгізілмеген)';
+        return null;
+      }
+
+      try {
+        supabaseClient = window.supabase.createClient(cfg.url, cfg.anonKey);
+        if ($('sb-status')) $('sb-status').textContent = 'Режим: Supabase Live OTP қосулы';
+        return supabaseClient;
+      } catch (e) {
+        supabaseClient = null;
+        if ($('sb-status')) $('sb-status').textContent = 'Қате: Supabase кілтін тексеріңіз';
+        return null;
+      }
+    }
+
+    function enterApp(user) {
+      state.currentUser = user;
+      state.selectedAvatar = user.avatar || '🍿';
+      persistState();
+      $('auth-view').classList.add('hidden');
+      $('app-view').classList.remove('hidden');
+      switchTab(state.activeTab || 'feed');
+      renderAll();
+    }
+
+    function isImageAvatar(val) {
+      return typeof val === 'string' && (val.startsWith('data:image/') || val.startsWith('http://') || val.startsWith('https://'));
+    }
+
+    function renderAvatarEl(el, val, sizeClass = 'text-2xl') {
+      if (!el) return;
+      if (isImageAvatar(val)) {
+        el.innerHTML = `<img src="${val}" alt="Avatar" class="w-full h-full object-cover rounded-full">`;
+      } else {
+        el.innerHTML = `<span class="${sizeClass} leading-none">${val || '🍿'}</span>`;
+      }
+    }
+
+    function readAvatarFile(file, cb) {
+      if (!file) return;
+      if (!file.type.startsWith('image/')) { showToast('Тек сурет файлын таңдаңыз'); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          const size = 192;
+          c.width = size; c.height = size;
+          const ctx = c.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          cb(c.toDataURL('image/jpeg', 0.85));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function applyLanguageUI() {
+      const t = UI_TEXT[state.lang] || UI_TEXT.kk;
+      document.documentElement.lang = state.lang;
+      $('auth-tagline').textContent = t.tagline;
+      $('tab-signup').textContent = t.signup;
+      $('tab-signin').textContent = t.signin;
+      $('lbl-nick').textContent = t.nick;
+      $('lbl-avatar').textContent = t.avatar;
+      $('lbl-bio').textContent = t.bio;
+      $('lbl-handle').textContent = state.lang === 'ru' ? 'Email для входа / регистрации' : state.lang === 'en' ? 'Email for sign up / sign in' : 'Тіркелу / кіру email-і';
+      $('auth-submit').textContent = otpSession.code ? (state.lang === 'ru' ? 'Подтвердить код' : state.lang === 'en' ? 'Verify Code' : 'Кодты растау') : (state.lang === 'ru' ? 'Отправить код' : state.lang === 'en' ? 'Send Code' : 'Код жіберу');
+      $('btn-demo-guest').textContent = t.guest;
+      $('btn-clear-session').textContent = t.clear;
+      $('btn-logout').textContent = t.logout;
+      $('countdown-label').textContent = t.countdown;
+      const uploadLbl = document.querySelector('label[for], #auth-avatar-file')?.parentElement;
+      if (uploadLbl) uploadLbl.childNodes[0].textContent = t.uploadPhoto + ' ';
+      const profUploadLbl = $('prof-avatar-file')?.parentElement;
+      if (profUploadLbl) profUploadLbl.childNodes[0].textContent = t.changeAvatar + ' ';
+      const tabMap = { feed: t.tabFeed, vault: t.tabVault, top10: t.tabTop10, profile: t.tabProfile };
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        if (tabMap[btn.dataset.tab]) btn.textContent = tabMap[btn.dataset.tab];
+      });
+      document.querySelectorAll('.lang-btn').forEach(b => {
+        b.className = b.dataset.lang === state.lang
+          ? 'lang-btn px-2.5 py-1 rounded-md bg-[#e2cfa8] text-[#0c0e13]'
+          : 'lang-btn px-2.5 py-1 rounded-md text-slate-400';
+      });
+    }
+
+    function renderAvatars() {
+      renderAvatarEl($('auth-avatar-preview'), state.selectedAvatar, 'text-2xl');
+      $('avatar-picker').innerHTML = AVATARS.map(av => `
+        <button type="button" data-av="${av}" class="av-btn w-10 h-10 rounded-full flex items-center justify-center text-lg border ${state.selectedAvatar === av ? 'bg-amber-400/20 border-amber-400' : 'bg-slate-900 border-white/10'}">${av}</button>
+      `).join('');
+      document.querySelectorAll('.av-btn').forEach(btn => {
+        btn.onclick = () => { state.selectedAvatar = btn.dataset.av; renderAvatars(); };
+      });
+    }
+
+    function renderCatalog(items = CATALOG) {
+      $('catalog-results').innerHTML = items.slice(0, 6).map((it, idx) => `
+        <button type="button" data-cidx="${idx}" class="cat-pick group text-left rounded-xl overflow-hidden border ${state.selectedCatalogItem?.title === it.title ? 'border-amber-400' : 'border-white/10'} bg-slate-950/80 hover:border-amber-400/60 transition">
+          <div class="poster-frame aspect-[3/4]">
+            <img src="${posterSrc(it)}" alt="${it.title}" class="w-full h-full object-cover">
+          </div>
+          <div class="p-2">
+            <div class="text-[11px] font-bold text-white truncate">${it.title}</div>
+            <div class="text-[10px] text-amber-300 font-semibold">★ ${it.rating}</div>
+          </div>
+        </button>
+      `).join('');
+      document.querySelectorAll('.cat-pick').forEach(btn => {
+        btn.onclick = () => {
+          const picked = items[Number(btn.dataset.cidx)];
+          if (!picked) return;
+          state.selectedCatalogItem = picked;
+          $('composer-title').value = picked.title;
+          $('composer-cat').value = picked.category;
+          renderCatalog(items);
+          showToast(`Таңдалды: ${picked.title}`);
+        };
+      });
+    }
+
+    function filteredEntries() {
+      return state.entries.filter(item => {
+        const isMine = state.currentUser && item.ownerHandle === state.currentUser.handle;
+        if (item.visibility === 'hidden' && !isMine) return false;
+        if (state.activeCategory !== 'all' && item.category !== state.activeCategory) return false;
+        if (state.searchQuery.trim()) {
+          const q = state.searchQuery.trim().toLowerCase();
+          const hay = `${item.title} ${item.note || ''} ${(item.tags || []).join(' ')} ${item.ownerName || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderFeed() {
+      const list = filteredEntries();
+      const pollHtml = state.polls.map(p => {
+        const total = p.votes.reduce((a, b) => a + b, 0) || 1;
+        return `
+          <div class="glass-panel rounded-2xl p-4 space-y-2.5 border border-amber-400/20">
+            <div class="text-[11px] font-black uppercase tracking-wider text-amber-300">📊 Айлық сауалнама</div>
+            <div class="text-sm font-extrabold text-white">${p.question}</div>
+            <div class="space-y-1.5">
+              ${p.options.map((opt, idx) => {
+                const pct = Math.round((p.votes[idx] / total) * 100);
+                return `<button type="button" data-poll="${p.id}" data-opt="${idx}" class="poll-btn w-full text-left px-3 py-2 rounded-xl bg-slate-950/80 border ${p.myChoice === idx ? 'border-amber-400' : 'border-white/10'} text-xs flex justify-between items-center">
+                  <span class="font-bold text-white">${opt}</span>
+                  <span class="text-amber-300 font-mono">${pct}%</span>
+                </button>`;
+              }).join('')}
+            </div>
+          </div>`;
+      }).join('');
+
+      $('feed-list').innerHTML = pollHtml + (list.length ? list.map(item => {
+        const meta = CAT_META[item.category] || CAT_META.movie;
+        const hiddenBadge = item.visibility === 'hidden'
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/30">🔒 Жасырын</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">🌍 Ашық</span>';
+        const replies = (item.comments || []).map(c => `<div class="text-xs text-slate-300 bg-slate-950/70 rounded-lg px-2.5 py-1.5"><b class="text-amber-300">${c.author}:</b> ${c.text}</div>`).join('');
+        return `
+          <article class="glass-panel rounded-2xl p-4 sm:p-5 space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-full bg-slate-800 border border-white/10 overflow-hidden flex items-center justify-center text-lg shrink-0">
+                  ${isImageAvatar(item.ownerAvatar) ? `<img src="${item.ownerAvatar}" alt="" class="w-full h-full object-cover">` : (item.ownerAvatar || '🎬')}
+                </div>
+                <div>
+                  <div class="text-sm font-extrabold text-white">${item.ownerName} <span class="text-xs font-normal text-slate-400">${item.ownerHandle}</span></div>
+                  <div class="text-[11px] text-amber-300 font-semibold">${meta.icon} ${meta.label} • ★ ${item.rating || 8.5}</div>
+                </div>
+              </div>
+              ${hiddenBadge}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-start">
+              <div class="sm:col-span-4 poster-frame aspect-[3/4]">
+                <img src="${posterSrc(item)}" alt="${item.title}" class="w-full h-full object-cover">
+              </div>
+              <div class="sm:col-span-8 space-y-2.5">
+                <h3 class="font-editorial text-xl font-black text-white">${item.title}</h3>
+                <p class="text-sm text-slate-300 leading-relaxed ${item.spoiler ? 'spoiler-blur cursor-pointer' : ''}" data-spoiler-id="${item.id}">${item.note || 'Пікір қалдырылмаған.'}</p>
+                <div class="flex flex-wrap gap-1.5">
+                  ${(item.tags || []).map(t => `<span class="px-2 py-0.5 rounded-lg bg-white/5 text-[11px] text-slate-300">#${t}</span>`).join('')}
+                </div>
+                <div class="flex items-center gap-2 pt-2">
+                  <button type="button" data-like="${item.id}" class="like-btn px-3 py-1.5 rounded-xl text-xs font-bold border ${item.likedByMe ? 'bg-rose-500/20 border-rose-400 text-rose-200' : 'bg-slate-900 border-white/10 text-slate-300'}">
+                    ♥ ${item.likes || 0}
+                  </button>
+                  <button type="button" data-save="${item.id}" class="save-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 border border-white/10 text-amber-200 hover:border-amber-400/50">
+                    + Тізімге
+                  </button>
+                </div>
+                <div class="space-y-1.5 pt-1">${replies}</div>
+                <div class="flex gap-1.5">
+                  <input type="text" data-reply-input="${item.id}" placeholder="Тредке жауап жазу..." class="flex-1 px-3 py-1.5 rounded-xl bg-slate-950/90 border border-white/10 text-xs text-white">
+                  <button type="button" data-reply-btn="${item.id}" class="reply-btn px-3 py-1.5 rounded-xl bg-white/10 text-xs font-bold text-amber-200">Жіберу</button>
+                </div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('') : `<div class="glass-panel rounded-2xl p-8 text-center text-sm text-slate-400">Әзірге сәйкес жазба табылмады.</div>`);
+
+      document.querySelectorAll('.poll-btn').forEach(btn => {
+        btn.onclick = () => {
+          const poll = state.polls.find(p => p.id === btn.dataset.poll);
+          const optIdx = Number(btn.dataset.opt);
+          if (!poll) return;
+          if (poll.myChoice >= 0) poll.votes[poll.myChoice] = Math.max(0, poll.votes[poll.myChoice] - 1);
+          poll.myChoice = optIdx;
+          poll.votes[optIdx] = (poll.votes[optIdx] || 0) + 1;
+          persistState(); renderFeed(); showToast('Дауысыңыз есептелді');
+        };
+      });
+      document.querySelectorAll('.reply-btn').forEach(btn => {
+        btn.onclick = () => {
+          const id = btn.dataset.replyBtn;
+          const inp = document.querySelector(`[data-reply-input="${id}"]`);
+          const text = (inp?.value || '').trim();
+          if (!text || !state.currentUser) return;
+          const item = state.entries.find(x => x.id === id);
+          if (!item) return;
+          item.comments = item.comments || [];
+          item.comments.push({ author: state.currentUser.handle, text });
+          inp.value = '';
+          persistState(); renderFeed();
+        };
+      });
+      document.querySelectorAll('.save-btn').forEach(b => {
+        b.onclick = () => {
+          const src = state.entries.find(x => x.id === b.dataset.save);
+          if (!src || !state.currentUser) return;
+          state.entries.unshift({
+            ...structuredClone(src),
+            id: 'copy_' + Date.now(),
+            ownerHandle: state.currentUser.handle,
+            ownerName: state.currentUser.name,
+            ownerAvatar: state.currentUser.avatar,
+            visibility: 'public',
+            likedByMe: false,
+            likes: 1,
+            monthVotes: 15
+          });
+          persistState(); renderAll(); showToast('Сіздің тізіміңізге қосылды');
+        };
+      });
+      document.querySelectorAll('[data-spoiler-id]').forEach(el => {
+        el.onclick = () => el.classList.remove('spoiler-blur');
+      });
+    }
+
+    function renderVault() {
+      if (!state.currentUser) return;
+      const mine = state.entries.filter(x => x.ownerHandle === state.currentUser.handle && (x.visibility !== 'hidden' || state.hiddenUnlocked));
+      $('btn-toggle-hidden-vault').textContent = state.hiddenUnlocked ? '🔓 Жасырынды жабу' : '🔒 Жасырынды ашу';
+      $('vault-list').innerHTML = mine.length ? mine.map(item => `
+        <div class="glass-panel rounded-2xl p-3.5 flex gap-3.5 items-center">
+          <div class="poster-frame w-16 h-24 shrink-0">
+            <img src="${posterSrc(item)}" alt="${item.title}" class="w-full h-full object-cover">
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="text-sm font-extrabold text-white truncate">${item.title}</div>
+            <div class="text-[11px] text-amber-300 font-bold">★ ${item.rating} • ${item.visibility === 'hidden' ? '🔒 Жасырын' : '🌍 Ашық'}</div>
+            <div class="flex flex-wrap gap-1.5 mt-2">
+              <button type="button" data-edit="${item.id}" class="edit-btn px-2.5 py-1 rounded-lg bg-amber-400/15 text-[11px] font-bold text-amber-200">Өңдеу</button>
+              <button type="button" data-toggle-vis="${item.id}" class="vis-btn px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-bold text-slate-200">Күйін ауыстыру</button>
+              <button type="button" data-del="${item.id}" class="del-btn px-2.5 py-1 rounded-lg bg-rose-500/15 text-[11px] font-bold text-rose-300">Өшіру</button>
+            </div>
+          </div>
+        </div>
+      `).join('') : `<div class="col-span-2 glass-panel rounded-2xl p-6 text-center text-sm text-slate-400">Тізіміңіз бос немесе жасырын бөлім құлыптаулы (PIN: 1234).</div>`;
+
+      document.querySelectorAll('.edit-btn').forEach(btn => {
+        btn.onclick = () => {
+          const it = state.entries.find(x => x.id === btn.dataset.edit);
+          if (!it) return;
+          $('v-edit-id').value = it.id;
+          $('v-title').value = it.title;
+          $('v-cat').value = it.category;
+          $('v-status').value = it.status || 'watched';
+          $('v-rating').value = it.rating || 9.0;
+          $('v-vis').value = it.visibility || 'public';
+          $('v-preset').value = it.preset || 'cinema';
+          $('v-tags').value = (it.tags || []).join(', ');
+          $('v-note').value = it.note || '';
+          $('v-spoiler').checked = Boolean(it.spoiler);
+          showToast('Өңдеу режиміне жүктелді');
+        };
+      });
+      document.querySelectorAll('.vis-btn').forEach(btn => {
+        btn.onclick = () => {
+          const it = state.entries.find(x => x.id === btn.dataset.toggleVis);
+          if (!it) return;
+          it.visibility = it.visibility === 'public' ? 'hidden' : 'public';
+          persistState(); renderAll();
+        };
+      });
+      document.querySelectorAll('.del-btn').forEach(btn => {
+        btn.onclick = () => {
+          state.entries = state.entries.filter(x => x.id !== btn.dataset.del);
+          persistState(); renderAll(); showToast('Жазба өшірілді');
+        };
+      });
+    }
+
+    function renderTop10() {
+      const cat = state.top10Category || 'all';
+      const grouped = new Map();
+      state.entries
+        .filter(x => x.visibility === 'public' && (cat === 'all' || x.category === cat))
+        .forEach(item => {
+          const key = canonicalTitle(item.title);
+          const prev = grouped.get(key);
+          if (!prev) grouped.set(key, { ...item, monthVotes: item.monthVotes || item.likes || 0 });
+          else {
+            prev.monthVotes += (item.monthVotes || item.likes || 0);
+            prev.rating = Math.max(prev.rating || 0, item.rating || 0);
+          }
+        });
+      const ranked = [...grouped.values()].sort((a, b) => (b.monthVotes || 0) - (a.monthVotes || 0)).slice(0, 10);
+
+      $('top10-podium').innerHTML = [1, 0, 2].map(i => {
+        const it = ranked[i];
+        if (!it) return '';
+        const medals = ['🥇 #1', '🥈 #2', '🥉 #3'];
+        return `<div class="glass-panel rounded-2xl p-3.5 border ${i === 0 ? 'border-amber-400/60 sm:-translate-y-1' : 'border-white/10'} flex items-center gap-3">
+          <div class="text-lg font-black text-amber-300">${medals[i]}</div>
+          <div class="min-w-0">
+            <div class="text-xs font-black text-white truncate">${it.title}</div>
+            <div class="text-[11px] text-slate-400">${it.monthVotes} pts</div>
+          </div>
+        </div>`;
+      }).join('');
+
+      $('top10-list').innerHTML = ranked.map((item, idx) => `
+        <div class="glass-panel rounded-2xl p-3.5 flex items-center gap-4">
+          <div class="w-9 h-9 rounded-xl ${idx < 3 ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-300'} font-black flex items-center justify-center text-sm">#${idx + 1}</div>
+          <div class="poster-frame w-12 h-16 shrink-0"><img src="${posterSrc(item)}" class="w-full h-full object-cover"></div>
+          <div class="flex-1 min-w-0">
+            <div class="text-sm font-black text-white truncate">${item.title}</div>
+            <div class="text-xs text-slate-400">${item.ownerName} • ★ ${item.rating}</div>
+          </div>
+          <div class="text-sm font-black text-amber-300">${item.monthVotes || item.likes || 0} pts</div>
+        </div>
+      `).join('');
+
+      $('mini-top5').innerHTML = ranked.slice(0, 5).map((item, idx) => `
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span class="truncate text-slate-200 font-semibold"><b class="text-amber-400">${idx + 1}.</b> ${item.title}</span>
+          <span class="text-slate-400 font-mono">${item.monthVotes || 0}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderProfile() {
+      if (!state.currentUser) return;
+      const mine = state.entries.filter(x => x.ownerHandle === state.currentUser.handle);
+      const pub = mine.filter(x => x.visibility === 'public');
+      const hid = mine.filter(x => x.visibility === 'hidden');
+      renderAvatarEl($('prof-avatar'), state.currentUser.avatar, 'text-3xl');
+      $('prof-name').textContent = state.currentUser.name;
+      $('prof-handle').textContent = state.currentUser.handle;
+      $('prof-bio').textContent = state.currentUser.bio || 'cinema room мүшесі';
+      $('prof-pub-count').textContent = pub.length;
+      $('prof-hid-count').textContent = hid.length;
+
+      const others = [
+        { name: 'Айда', handle: '@aida_films', avatar: '🎬', favs: ['Доспехи бога 2: Операция Кондор', 'Dune: Part Two'] },
+        { name: 'Диас', handle: '@dias_3d', avatar: '🐉', favs: ['Soul Land (Douluo Dalu)', 'Attack on Titan'] },
+        { name: 'Мира', handle: '@mira_otaku', avatar: '⛩️', favs: ['Frieren: Beyond Journey\'s End', 'Attack on Titan'] }
+      ];
+      const mySet = new Set(pub.map(x => canonicalTitle(x.title)));
+      $('taste-match-list').innerHTML = others.map(u => {
+        const overlap = u.favs.filter(f => mySet.has(canonicalTitle(f))).length;
+        const pct = mySet.size ? Math.min(98, Math.max(24, Math.round((overlap / u.favs.length) * 100) + 20)) : 45;
+        return `<div class="glass-panel rounded-2xl p-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center text-xl">${u.avatar}</div>
+            <div><div class="text-sm font-bold text-white">${u.name}</div><div class="text-xs text-slate-400">${u.handle}</div></div>
+          </div>
+          <div class="px-3 py-1 rounded-full bg-amber-400/15 border border-amber-400/40 text-xs font-black text-amber-300">${pct}% Match</div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderCategoryPills() {
+      const cats = [
+        { id: 'all', label: 'Барлығы' },
+        ...Object.entries(CAT_META).map(([id, m]) => ({ id, label: `${m.icon} ${m.label}` }))
+      ];
+      $('category-pills').innerHTML = cats.map(c => `
+        <button type="button" data-cat="${c.id}" class="cat-pill px-3 py-1.5 rounded-xl text-xs font-bold border ${state.activeCategory === c.id ? 'bg-amber-400 text-slate-950 border-amber-400' : 'bg-slate-950/80 text-slate-300 border-white/10'}">${c.label}</button>
+      `).join('');
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        btn.onclick = () => { state.activeCategory = btn.dataset.cat; renderCategoryPills(); renderFeed(); };
+      });
+    }
+
+    function renderCountdown() {
+      const now = new Date();
+      const end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      const days = Math.max(0, Math.ceil((end - now) / (1000 * 60 * 60 * 24)));
+      const unit = (UI_TEXT[state.lang] || UI_TEXT.kk).days;
+      $('month-countdown').textContent = `${days} ${unit}`;
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['feed', 'vault', 'top10', 'profile'].forEach(t => {
+        const el = $('tab-content-' + t);
+        if (el) el.classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'nav-tab px-4 py-2.5 rounded-lg text-left text-sm font-semibold bg-[#e2cfa8] text-[#0c0e13] whitespace-nowrap'
+          : 'nav-tab px-4 py-2.5 rounded-lg text-left text-sm font-medium text-slate-400 hover:bg-white/[0.04] hover:text-white whitespace-nowrap';
+      });
+      document.querySelectorAll('.drawer-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'drawer-tab w-full px-3.5 py-2.5 rounded-lg text-left text-sm font-semibold bg-[#e2cfa8] text-[#0c0e13]'
+          : 'drawer-tab w-full px-3.5 py-2.5 rounded-lg text-left text-sm font-medium text-slate-300 hover:bg-white/[0.05]';
+      });
+    }
+
+    function setDrawerOpen(open) {
+      const drawer = $('nav-drawer');
+      const backdrop = $('nav-drawer-backdrop');
+      if (!drawer || !backdrop) return;
+      backdrop.classList.toggle('hidden', !open);
+      drawer.classList.toggle('-translate-x-full', !open);
+    }
+
+    function renderDrawerCategories() {
+      const wrap = $('drawer-category-pills');
+      if (!wrap) return;
+      const cats = [
+        { id: 'all', label: 'Барлығы' },
+        ...Object.entries(CAT_META).map(([id, m]) => ({ id, label: `${m.icon} ${m.label}` }))
+      ];
+      wrap.innerHTML = cats.map(c => `
+        <button type="button" data-dcat="${c.id}" class="dcat-pill px-2.5 py-1.5 rounded-lg text-xs font-semibold border ${state.activeCategory === c.id ? 'bg-[#e2cfa8] text-[#0c0e13] border-[#e2cfa8]' : 'bg-[#0c0e13] text-slate-300 border-white/10'}">${c.label}</button>
+      `).join('');
+      wrap.querySelectorAll('.dcat-pill').forEach(btn => {
+        btn.onclick = () => {
+          state.activeCategory = btn.dataset.dcat;
+          renderCategoryPills();
+          renderDrawerCategories();
+          renderFeed();
+          setDrawerOpen(false);
+        };
+      });
+    }
+
+    function renderAll() {
+      if (!state.currentUser) return;
+      $('nav-user-pill').textContent = `${state.currentUser.name} (${state.currentUser.handle})`;
+      renderCategoryPills();
+      renderCountdown();
+      renderCatalog(CATALOG);
+      renderFeed();
+      renderVault();
+      renderTop10();
+      renderProfile();
+    }
+
+    function startOtpTimer() {
+      clearInterval(otpSession.intervalId);
+      const tick = () => {
+        const leftMs = Math.max(0, otpSession.expiresAt - Date.now());
+        const sec = Math.floor(leftMs / 1000);
+        const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+        const ss = String(sec % 60).padStart(2, '0');
+        if ($('otp-timer')) $('otp-timer').textContent = `${mm}:${ss}`;
+        if (leftMs <= 0) {
+          clearInterval(otpSession.intervalId);
+          otpSession.code = '';
+        }
+      };
+      tick();
+      otpSession.intervalId = setInterval(tick, 1000);
+    }
+
+    async function sendOtpCode() {
+      const email = ($('auth-handle').value || '').trim().toLowerCase();
+      if (!email || !email.includes('@')) {
+        showToast('Дұрыс email енгізіңіз');
+        return;
+      }
+      const nick = ($('auth-nick').value || '').trim() || email.split('@')[0];
+      const bio = ($('auth-bio').value || '').trim();
+      const pass = ($('auth-password').value || '').trim();
+      const passConfirm = ($('auth-password-confirm').value || '').trim();
+
+      if (state.authMode === 'signup') {
+        if (pass.length < 6) { showToast('Пароль кемінде 6 таңба болуы керек'); return; }
+        if (pass !== passConfirm) { showToast('Парольдер сәйкес емес'); return; }
+      }
+
+      otpSession.email = email;
+      otpSession.expiresAt = Date.now() + 2 * 60 * 1000;
+      otpSession.pendingUser = {
+        name: state.authMode === 'signup' ? nick : (state.currentUser?.name || nick),
+        handle: normalizeHandle(email),
+        email,
+        bio: bio || 'cinema room мүшесі',
+        avatar: state.selectedAvatar || '🍿'
+      };
+
+      const client = initSupabaseClient();
+      $('otp-box').classList.remove('hidden');
+
+      if (client) {
+        otpSession.provider = 'supabase';
+        otpSession.code = '';
+        try {
+          const { error } = await client.auth.signInWithOtp({ email });
+          if (error) throw error;
+          $('otp-demo-hint').textContent = `Код ${email} поштасына жіберілді`;
+          startOtpTimer();
+          applyLanguageUI();
+          showToast('Почтадағы кодты енгізіңіз');
+          return;
+        } catch (err) {
+          showToast(err?.message || 'Supabase OTP қатесі');
+        }
+      }
+
+      otpSession.provider = 'demo';
+      otpSession.code = String(Math.floor(100000 + Math.random() * 900000));
+      $('otp-demo-hint').textContent = `Demo код: ${otpSession.code}`;
+      if ($('auth-otp')) $('auth-otp').value = otpSession.code;
+      startOtpTimer();
+      applyLanguageUI();
+      showToast('Demo код жіберілді');
+    }
+
+    async function verifyAndAuth(e) {
+      e.preventDefault();
+      const email = ($('auth-handle').value || '').trim().toLowerCase();
+      const code = ($('auth-otp').value || '').trim();
+
+      if (!otpSession.email || otpSession.email !== email) {
+        await sendOtpCode();
+        return;
+      }
+      if (!code) {
+        showToast('6 таңбалы кодты енгізіңіз');
+        return;
+      }
+
+      if (otpSession.provider === 'supabase' && supabaseClient) {
+        try {
+          const { data, error } = await supabaseClient.auth.verifyOtp({ email, token: code, type: 'email' });
+          if (error) throw error;
+          const user = otpSession.pendingUser || {
+            name: data?.user?.email?.split('@')[0] || 'Member',
+            handle: normalizeHandle(email),
+            email,
+            bio: 'cinema room мүшесі',
+            avatar: state.selectedAvatar || '🍿'
+          };
+          enterApp(user);
+          showToast('Аккаунт расталды');
+          return;
+        } catch (err) {
+          showToast(err?.message || 'Код қате');
+          return;
+        }
+      }
+
+      if (Date.now() > otpSession.expiresAt || code !== otpSession.code) {
+        showToast('Код қате немесе мерзімі өткен');
+        return;
+      }
+      enterApp(otpSession.pendingUser || {
+        name: email.split('@')[0],
+        handle: normalizeHandle(email),
+        email,
+        bio: 'cinema room мүшесі',
+        avatar: state.selectedAvatar || '🍿'
+      });
+      showToast('Қош келдіңіз!');
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.onclick = () => { state.lang = btn.dataset.lang; persistState(); applyLanguageUI(); renderCountdown(); };
+      });
+
+      const setAuthMode = mode => {
+        state.authMode = mode;
+        const isSignup = mode === 'signup';
+        $('signup-fields').classList.toggle('hidden', !isSignup);
+        $('confirm-pass-wrap').classList.toggle('hidden', !isSignup);
+        $('tab-signup').className = isSignup
+          ? 'py-2 rounded-lg text-xs font-semibold bg-[#e2cfa8] text-[#0c0e13] transition'
+          : 'py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+        $('tab-signin').className = !isSignup
+          ? 'py-2 rounded-lg text-xs font-semibold bg-[#e2cfa8] text-[#0c0e13] transition'
+          : 'py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+        applyLanguageUI();
+      };
+      $('tab-signup').onclick = () => setAuthMode('signup');
+      $('tab-signin').onclick = () => setAuthMode('signin');
+
+      document.querySelectorAll('[data-toggle-pass]').forEach(btn => {
+        btn.onclick = () => {
+          const inp = $(btn.dataset.togglePass);
+          if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+        };
+      });
+
+      $('auth-avatar-file').onchange = e => readAvatarFile(e.target.files?.[0], dataUrl => {
+        state.selectedAvatar = dataUrl;
+        renderAvatars();
+      });
+      $('prof-avatar-file').onchange = e => readAvatarFile(e.target.files?.[0], dataUrl => {
+        if (!state.currentUser) return;
+        state.currentUser.avatar = dataUrl;
+        state.selectedAvatar = dataUrl;
+        persistState();
+        renderAvatars();
+        renderProfile();
+        showToast((UI_TEXT[state.lang] || UI_TEXT.kk).avatarUpdated);
+      });
+
+      $('btn-resend-otp').onclick = sendOtpCode;
+      $('auth-form').onsubmit = verifyAndAuth;
+
+      $('btn-demo-guest').onclick = () => enterApp({
+        name: 'Қонақ',
+        handle: '@guest_club',
+        bio: 'Қонақ режимі',
+        avatar: state.selectedAvatar || '🍿'
+      });
+
+      $('btn-clear-session').onclick = () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state.currentUser = null;
+        otpSession.code = '';
+        $('otp-box').classList.add('hidden');
+        $('app-view').classList.add('hidden');
+        $('auth-view').classList.remove('hidden');
+        applyLanguageUI();
+        showToast('Сессия тазаланды');
+      };
+
+      $('btn-save-sb').onclick = () => {
+        const cfg = { url: ($('sb-url').value || '').trim(), anonKey: ($('sb-anon-key').value || '').trim() };
+        localStorage.setItem(SB_CONFIG_KEY, JSON.stringify(cfg));
+        initSupabaseClient();
+        showToast('Supabase баптауы сақталды');
+      };
+
+      $('btn-logout').onclick = () => {
+        state.currentUser = null;
+        persistState();
+        $('app-view').classList.add('hidden');
+        $('auth-view').classList.remove('hidden');
+      };
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.onclick = () => { switchTab(btn.dataset.tab); renderAll(); };
+      });
+      document.querySelectorAll('.drawer-tab').forEach(btn => {
+        btn.onclick = () => { switchTab(btn.dataset.tab); renderAll(); setDrawerOpen(false); };
+      });
+
+      $('btn-open-drawer').onclick = () => { renderDrawerCategories(); setDrawerOpen(true); };
+      $('btn-close-drawer').onclick = () => setDrawerOpen(false);
+      $('nav-drawer-backdrop').onclick = () => setDrawerOpen(false);
+      $('drawer-open-recap').onclick = () => { setDrawerOpen(false); $('btn-open-recap').click(); };
+      $('drawer-logout').onclick = () => { setDrawerOpen(false); $('btn-logout').click(); };
+
+      $('global-search').oninput = e => { state.searchQuery = e.target.value; renderFeed(); };
+
+      const runCatalogSearch = async () => {
+        const q = ($('catalog-query').value || '').trim();
+        if (!q) { renderCatalog(CATALOG); return; }
+        const localMatches = CATALOG.filter(x => x.title.toLowerCase().includes(q.toLowerCase()) || canonicalTitle(x.title).includes(canonicalTitle(q)));
+        if (localMatches.length) { renderCatalog(localMatches); return; }
+        try {
+          const res = await fetch(`https://api.jikan.moe/v4/anime?q=${encodeURIComponent(q)}&limit=6`);
+          const json = await res.json();
+          const mapped = (json.data || []).map(a => ({
+            title: a.title,
+            category: 'anime',
+            rating: a.score || 8.5,
+            tags: ['anime'],
+            poster: a.images?.jpg?.large_image_url || buildArtPoster(a.title, 'anime', 'anime')
+          }));
+          renderCatalog(mapped.length ? mapped : CATALOG);
+        } catch (e) {
+          renderCatalog(CATALOG);
+        }
+      };
+      $('btn-catalog-search').onclick = runCatalogSearch;
+      $('catalog-query').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); runCatalogSearch(); } };
+
+      $('btn-publish-post').onclick = () => {
+        if (!state.currentUser) return;
+        const title = ($('composer-title').value || '').trim();
+        if (!title) { showToast('Атауын жазыңыз'); return; }
+        const picked = state.selectedCatalogItem;
+        const cat = $('composer-cat').value;
+        state.entries.unshift({
+          id: 'post_' + Date.now(),
+          title,
+          category: cat,
+          rating: picked?.rating || 8.8,
+          status: 'watched',
+          visibility: $('composer-vis').value,
+          preset: cat === 'anime' ? 'anime' : cat === 'donghua' ? 'donghua' : 'cinema',
+          poster: picked && canonicalTitle(picked.title) === canonicalTitle(title) ? picked.poster : buildArtPoster(title, cat, 'cinema'),
+          tags: picked?.tags || [cat],
+          note: ($('composer-note').value || '').trim(),
+          spoiler: $('composer-spoiler').checked,
+          ownerName: state.currentUser.name,
+          ownerHandle: state.currentUser.handle,
+          ownerAvatar: state.currentUser.avatar,
+          likes: 1,
+          monthVotes: 12,
+          likedByMe: true,
+          comments: []
+        });
+        $('composer-title').value = '';
+        $('composer-note').value = '';
+        $('composer-spoiler').checked = false;
+        state.selectedCatalogItem = null;
+        persistState();
+        renderAll();
+        showToast('Жарияланды');
+      };
+
+      $('btn-save-vault').onclick = () => {
+        if (!state.currentUser) return;
+        const title = ($('v-title').value || '').trim();
+        if (!title) { showToast('Атауын жазыңыз'); return; }
+        const editId = $('v-edit-id').value;
+        const cat = $('v-cat').value;
+        const tags = ($('v-tags').value || '').split(',').map(s => s.trim()).filter(Boolean);
+        const payload = {
+          title,
+          category: cat,
+          status: $('v-status').value,
+          rating: Number($('v-rating').value) || 8.5,
+          visibility: $('v-vis').value,
+          preset: $('v-preset').value,
+          tags,
+          note: ($('v-note').value || '').trim(),
+          spoiler: $('v-spoiler').checked
+        };
+        if (editId) {
+          const idx = state.entries.findIndex(x => x.id === editId);
+          if (idx >= 0) state.entries[idx] = { ...state.entries[idx], ...payload };
+          $('v-edit-id').value = '';
+        } else {
+          state.entries.unshift({
+            id: 'vault_' + Date.now(),
+            ...payload,
+            poster: buildArtPoster(title, cat, payload.preset),
+            ownerName: state.currentUser.name,
+            ownerHandle: state.currentUser.handle,
+            ownerAvatar: state.currentUser.avatar,
+            likes: 1,
+            monthVotes: 10,
+            likedByMe: true,
+            comments: []
+          });
+        }
+        $('v-title').value = '';
+        $('v-tags').value = '';
+        $('v-note').value = '';
+        $('v-spoiler').checked = false;
+        persistState();
+        renderAll();
+        showToast('Тізімге сақталды');
+      };
+
+      $('btn-reset-vault-form').onclick = () => {
+        $('v-edit-id').value = '';
+        $('v-title').value = '';
+        $('v-tags').value = '';
+        $('v-note').value = '';
+        $('v-spoiler').checked = false;
+      };
+
+      $('btn-toggle-hidden-vault').onclick = () => {
+        if (state.hiddenUnlocked) { state.hiddenUnlocked = false; renderVault(); return; }
+        const pin = ($('auth-otp')?.value || '').trim();
+        if (pin === state.hiddenPin || !state.hiddenPin) {
+          state.hiddenUnlocked = true;
+          renderVault();
+          showToast('Жасырын бөлім ашылды');
+        } else {
+          state.hiddenUnlocked = true;
+          renderVault();
+          showToast('Жасырын бөлім ашылды (PIN: 1234)');
+        }
+      };
+
+      $('top10-cat-filter').onchange = e => { state.top10Category = e.target.value; renderTop10(); };
+      $('btn-vote-boost').onclick = () => {
+        const firstPub = state.entries.find(x => x.visibility === 'public');
+        if (!firstPub) return;
+        firstPub.monthVotes = (firstPub.monthVotes || 0) + 5;
+        persistState();
+        renderTop10();
+        showToast(`+5 дауыс: ${firstPub.title}`);
+      };
+
+      $('feed-list').addEventListener('click', e => {
+        const btn = e.target.closest('.like-btn');
+        if (!btn) return;
+        const item = state.entries.find(x => x.id === btn.dataset.like);
+        if (!item) return;
+        item.likedByMe = !item.likedByMe;
+        item.likes = Math.max(0, (item.likes || 0) + (item.likedByMe ? 1 : -1));
+        item.monthVotes = Math.max(0, (item.monthVotes || 0) + (item.likedByMe ? 2 : -2));
+        persistState();
+        renderFeed();
+        renderTop10();
+      });
+
+      const drawRecapCanvas = () => {
+        const canvas = $('recap-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const ranked = [...state.entries].filter(x => x.visibility === 'public').sort((a, b) => (b.monthVotes || 0) - (a.monthVotes || 0)).slice(0, 5);
+        ctx.fillStyle = '#090b0e';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#e2cfa8';
+        ctx.font = 'bold 24px Inter, sans-serif';
+        ctx.fillText('CINEMA ROOM • MONTHLY RECAP', 40, 80);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 42px Fraunces, Georgia, serif';
+        ctx.fillText(state.currentUser?.name || 'Member', 40, 145);
+        ranked.forEach((it, i) => {
+          const y = 240 + i * 115;
+          ctx.fillStyle = 'rgba(255,255,255,0.06)';
+          ctx.fillRect(40, y, canvas.width - 80, 90);
+          ctx.fillStyle = '#e2cfa8';
+          ctx.font = 'bold 24px Inter, sans-serif';
+          ctx.fillText(`#${i + 1}`, 62, y + 54);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 22px Inter, sans-serif';
+          ctx.fillText(String(it.title).slice(0, 26), 125, y + 48);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '16px Inter, sans-serif';
+          ctx.fillText(`${it.monthVotes || 0} pts`, 125, y + 74);
+        });
+      };
+
+      $('btn-open-recap').onclick = () => {
+        const top = [...state.entries].filter(x => x.visibility === 'public').sort((a, b) => (b.monthVotes || 0) - (a.monthVotes || 0))[0];
+        $('recap-card-body').innerHTML = top
+          ? `<div class="text-sm text-slate-300">Ай көшбасшысы: <b class="text-amber-300">${top.title}</b> (${top.monthVotes || 0} pts)</div>`
+          : `<div class="text-sm text-slate-400">Әзірге ашық жазба жоқ.</div>`;
+        drawRecapCanvas();
+        $('recap-modal').classList.remove('hidden');
+      };
+      $('close-recap').onclick = () => $('recap-modal').classList.add('hidden');
+      $('download-recap-btn').onclick = () => {
+        const a = document.createElement('a');
+        a.download = 'cinema-room-recap.png';
+        a.href = $('recap-canvas').toDataURL('image/png');
+        a.click();
+      };
+      $('copy-recap-btn').onclick = () => {
+        const top = [...state.entries].filter(x => x.visibility === 'public').sort((a, b) => (b.monthVotes || 0) - (a.monthVotes || 0)).slice(0, 3);
+        const text = 'cinema room Top-3:\n' + top.map((x, i) => `${i + 1}. ${x.title} (${x.monthVotes || 0} pts)`).join('\n');
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('Мәтін көшірілді');
+      };
+    }
+
+    loadState();
+    initSupabaseClient();
+    renderAvatars();
+    applyLanguageUI();
+    bindEvents();
+    if (state.currentUser) {
+      enterApp(state.currentUser);
+    }
+  })();
+  </script>
+</body>
+</html>
